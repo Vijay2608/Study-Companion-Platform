@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container-wrapper">
+  <div class="row">
+    <div class="col-md-4">
+      <div class="card glass-card compact-section">
+        <div class="card-body compact-form">
+          <h4 class="card-title">➕ Add New Task</h4>
+          <form method="POST">
+            <div class="mb-2">
+              <input type="text" name="task" class="form-control" placeholder="Task description" required>
+            </div>
+            <div class="mb-2">
+              <label class="text-white small-text">Due Date</label>
+              <input type="date" name="due_date" class="form-control">
+            </div>
+            <button type="submit" class="btn btn-glow w-100">Add Task</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card glass-card compact-section">
+        <div class="card-body compact-form">
+          <h4 class="card-title">📁 Upload File</h4>
+          <form method="POST" enctype="multipart/form-data">
+            <div class="mb-2">
+              <input type="file" name="file" class="form-control" required>
+            </div>
+            <div class="mb-2">
+              <label class="text-white small-text">Due Date</label>
+              <input type="date" name="file_due_date" class="form-control">
+            </div>
+            <button type="submit" class="btn btn-glow w-100">Upload File</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card glass-card compact-section">
+        <div class="card-body">
+          <h4 class="card-title">📝 Active Tasks</h4>
+          <div class="list-group-container">
+            <div class="list-group active-items">
+              {% for task in tasks %}
+              <div class="list-group-item item-card" data-type="task" data-id="{{ task[0] }}">
+                <div class="d-flex justify-content-between">
+                  <div>
+                    <strong class="small-text">{{ task[1] }}</strong>
+                    {% if task[2] %}
+                      <div class="text-muted small-text">Due: {{ task[2] }}</div>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-4">
+      <div class="card glass-card compact-section">
+        <div class="card-body">
+          <h4 class="card-title">✅ Completed Items</h4>
+          <div class="list-group-container">
+            <div class="list-group completed-items">
+              {% for task in done_tasks %}
+              <div class="list-group-item">
+                <div class="d-flex justify-content-between">
+                  <div>
+                    <strong class="small-text">{{ task[1] }}</strong>
+                    {% if task[2] %}
+                      <div class="text-muted small-text">Due: {{ task[2] }}</div>
+                    {% endif %}
+                  </div>
+                  <span class="badge bg-success small-text">Done</span>
+                </div>
+              </div>
+              {% endfor %}
+              {% for file in done_files %}
+              <div class="list-group-item">
+                <div class="d-flex justify-content-between">
+                  <div>
+                    <strong class="small-text">{{ file[1] }}</strong>
+                    {% if file[2] %}
+                      <div class="text-muted small-text">Due: {{ file[2] }}</div>
+                    {% endif %}
+                  </div>
+                  <div>
+                    <a href="{{ url_for('uploaded_file', filename=file[1]) }}" target="_blank" class="btn btn-sm btn-info">View</a>
+                    <span class="badge bg-success small-text">Done</span>
+                  </div>
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="itemModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content glass-card">
+      <div class="modal-body" id="modalContent">
+        <button type="button" class="btn btn-glow w-100" id="markDoneBtn">Mark as Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const modal = new bootstrap.Modal(document.getElementById('itemModal'));
+let currentItem = null;
+
+document.querySelectorAll('.item-card').forEach(item => {
+  item.addEventListener('click', function() {
+    currentItem = this;
+    modal.show();
+  });
+});
+
+document.getElementById('markDoneBtn').addEventListener('click', function() {
+  if (currentItem) {
+    const type = currentItem.dataset.type;
+    const id = currentItem.dataset.id;
+    
+    fetch('/mark_done', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({type, id})
+    })
+    .then(response => response.json())
+    .then(data => {
+      if(data.status === 'success') {
+        currentItem.remove();
+        modal.hide();
+        location.reload();
+      }
+    });
+  }
+});
+</script>
+{% endblock %}
